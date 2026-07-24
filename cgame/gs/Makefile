@@ -20,7 +20,7 @@ LICENSE_OBJ = $(LICENSE_DIR)/LicenseCli.a
 all: 	gs
 
 gs:	$(BASEOBJ) $(GSOBJ) $(SUBDIR) 
-	$(LD) -fPIC $(BASEOBJ) $(INOBJ) $(GSOBJ) $(SUBOBJ) $(CMLIB) $(LICENSE_OBJ) libtask.so $(ALLLIB) -o gs
+	$(LD) -fPIC -Wl,-rpath,'$$ORIGIN/../lib' $(BASEOBJ) $(INOBJ) $(GSOBJ) $(SUBOBJ) $(CMLIB) $(LICENSE_OBJ) libtask.so $(ALLLIB) -o gs
 
 	
 test:	$(BASEOBJ) $(GSOBJ) $(SUBDIR) 
