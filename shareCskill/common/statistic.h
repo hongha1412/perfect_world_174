@@ -34,7 +34,7 @@
 namespace GNET
 {
 	/*
-			统计类的使用。统计信息会通过syslogd每隔5分钟自动保存到/var/log/statinfo文件中，
+			统计类的使用。统计信息会通过syslogd每隔5分钟自动保存到/opt/perfectworld/log/statinfo文件中，
 			并通过cricket在浏览器中显示，查看统计结果。
 
 			如下所示，统计QQ的消息个数，注意"QQ.Msg"是该统计的标识，应该唯一。

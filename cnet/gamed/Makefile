@@ -12,7 +12,7 @@ DEFINES  += -D__USE_SPEC_GAMEDATASEND__ -g -ggdb -O0
 #CC += -m32
 #LD += -m32
 
-INCLUDES += -I./header -I./header/include -I./header/include/common
+INCLUDES += -I./header -I./header/include -I./header/include/common -I../../cgame/gs
 OUTEROBJS = $(CO_DIR)/matcher.o 
 OBJS = gproviderclient.o state.o gamed.o stubs.o gsp_if.o factionlib.o mailsyslib.o auctionsyslib.o gmattr.o sellpointlib.o webtradesyslib.o sysauctionlib.o kingelectionsyslib.o pshopsyslib.o
 CLEAN += *.a

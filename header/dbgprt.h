@@ -1,1 +1,1 @@
-/root/cgame/gs/dbgprt.h
+#include "../cgame/gs/dbgprt.h"

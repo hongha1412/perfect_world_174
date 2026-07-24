@@ -13,7 +13,7 @@ DEFINES += -DUSE_LOGCLIENT -O0
 #LD += -m32
 
 OBJS = logclientclient.o logclienttcpclient.o state.o stubs.o logclient.o log.o 
-LIBOBJS = logclientclient.o logclienttcpclient.o state.o stubs.o glog.o log.o 
+LIBOBJS = $(LOGOBJ) $(LOGSTUB)
 
 all : lib
 

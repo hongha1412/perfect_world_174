@@ -1,92 +1,72 @@
-# Build and Deploy Audit
+# Build and Release Pipeline
 
-Audited on 2026-07-24 for the source tree at `/home/workspace`.
+Implemented on 2026-07-24 for the Git worktree at `/home/workspace`.
 
-## Current Deploy Destinations
+## Unified Layout
 
-`build.sh` copies build artifacts directly to:
+All generated, packaged, and runtime product paths are rooted at `/opt/perfectworld`:
 
-- `/home/gamed/gs`
-- `/home/gamed/libtask.so`
-- `/home/gamed/libskill.so`
-- `/home/gfactiond/gfactiond`
-- `/home/gauthd/gauthd`
-- `/home/uniquenamed/uniquenamed`
-- `/home/gamedbd/gamedbd`
-- `/home/gdeliveryd/gdeliveryd`
-- `/home/glinkd/glinkd`
-- `/home/gacd/gacd`
-- `/home/logservice/logservice`
-
-The protection-copy function also writes selected binaries to `/root/get_protects/`.
-
-The `cgame/gs/Makefile` deploys `gs` and `libtask.so` to `/home/gamed/` as part of its normal `gs` build target and then runs `chmod -R 0755 /home`.
-
-None of these deployment directories existed during the audit.
-
-## Hard-Coded Paths
-
-Build-time paths:
-
-- `cgame/Rules.make`: `/root/iolib`, `/root/cgame`, and `/usr/local/ssl/lib`.
-- `cgame/gs/Makefile`: `/root/cnet/licenseclient/vm`.
-- `build.sh`: `~/share`, `/root/share`, `/root/cskill`, `/home/<daemon>`, and `/root/get_protects`.
-- `build.sh` uses `~/cgame` and `~/`; under the root account these resolve to `/root`, not `/home/workspace`.
-
-Runtime paths:
-
-- Multiple daemons load the license configuration from `/home/license.conf`.
-- `logservice` defaults to files under `/var/log`, including `world2.log`, `world2.err`, chat/cash/trace logs, and statistics logs.
-
-## Effects of Running the Current Script
-
-The setup section runs before argument handling. Running `./build.sh` with any argument, or with no argument, can immediately:
-
-1. Remove and recreate `cnet/common`, `cnet/io`, `cnet/mk`, `cnet/storage`, `cnet/rpc`, `cnet/lua`, and `cnet/rpcgen` as symlinks.
-2. Delete every current file in `iolib/inc`. The directory currently contains 13 regular header files.
-3. Delete every `iolib/lib*` file. The current directory contains large static libraries.
-4. Rewrite `cgame/Rules.make` in place with `sed -i`.
-5. Delete the current 166 MB `cgame/gs/libskill.so` and replace it with a symlink.
-
-The proposed symlinks are currently unsafe because they resolve through `/root/share` and `/root/cskill`, which do not exist. This produces missing or dangling build inputs.
-
-Build targets also run widespread `make clean` operations. The source tree currently contains 786 `*.o`, `*.a`, and `*.so` artifacts totaling about 2.59 GiB; many can be deleted or replaced.
-
-RPC generation and skill generation can rewrite generated source files. The build uses `-j32` on a host with approximately 9.2 GiB RAM, which can cause memory pressure.
-
-The script does not use `set -e`. A failed `cd`, compile, or link does not reliably stop later steps. In the `all` flow, deployment functions run after build functions, so stale pre-existing binaries may be copied even when a preceding build failed.
-
-## Recommended Unified Layout
-
-Use `/opt/perfectworld` as the only product root:
-
-```
+```text
 /opt/perfectworld/
-  src/                 Git working tree
-  build/               Disposable compiler output
-  releases/<id>/
-    bin/               Daemon executables
-    lib/               libskill.so and libtask.so
-    manifest.sha256    Release checksums
+  build/source/          disposable isolated source and compiler output
+  releases/<id>/bin/     immutable daemon executables
+  releases/<id>/lib/     immutable shared libraries
   current -> releases/<id>
-  etc/                 Configuration and license files
-  data/                Persistent databases and mutable game data
-  log/                 Runtime logs
-  run/                 PID files and sockets
-  backup/              Pre-deploy binary/config backups
+  etc/                   runtime configuration
+  data/                  mutable game and persistent data
+  log/                    runtime and build logs
+  run/                    PID files and sockets
+  backup/                 operator-managed backups
+  vendor/licenseclient/vm proprietary license SDK or fail-closed build shim
 ```
 
-## Required Refactor
+`/home/license.conf` remains the single accepted external operational path for compatibility with the existing binaries. It is not modified by the build.
 
-1. Introduce one root variable, for example `PW_ROOT=/opt/perfectworld`.
-2. Derive `SRC_ROOT`, `BUILD_ROOT`, `RELEASE_ROOT`, `CONFIG_ROOT`, `DATA_ROOT`, and `LOG_ROOT` from it.
-3. Replace `echo *game`, `echo *net`, `~`, and absolute `/root`/`/home` build paths with paths derived from the script directory.
-4. Split the workflow into explicit commands: `prepare`, `generate`, `build`, `package`, `deploy`, and `activate`.
-5. Make `build` write only under `build/`; remove all deployment copies and permission changes from Makefiles.
-6. Make `deploy` create a new immutable release directory, verify checksums, and never overwrite `etc/` or `data/`.
-7. Activate releases atomically by switching the `current` symlink. Roll back by switching it to the previous release.
-8. Configure systemd units to execute `/opt/perfectworld/current/bin/<daemon>` and read configuration from `/opt/perfectworld/etc`.
-9. Replace hard-coded `/home/license.conf` and log locations with configuration values or build-time defaults under `PW_ROOT`.
-10. Retain temporary compatibility symlinks only during migration, then remove them after all services use the unified layout.
+## Commands
 
-Do not migrate persistent data and binaries in one untested step. First refactor and validate the build in isolation, then package a release, then migrate one non-production service before changing the full topology.
+```bash
+cd /home/workspace
+./build.sh status
+PW_JOBS=4 ./build.sh prepare
+PW_JOBS=4 ./build.sh build
+./build.sh package
+```
+
+- `prepare` creates the product layout and replaces only `/opt/perfectworld/build/source` with a copy of Git-indexed files.
+- `build` compiles in the isolated copy and writes no build products into `/home/workspace`.
+- `package` creates `/opt/perfectworld/releases/<git>-<utc-timestamp>`, writes `manifest.sha256`, and atomically switches `/opt/perfectworld/current`.
+- `clean` removes only `/opt/perfectworld/build` after verifying that the target is under the configured product root.
+- `all` performs prepare, build, and package in order.
+
+## Data Safety
+
+Running `prepare` or `build` does not overwrite existing runtime configuration, game data, logs, backups, or releases. The destructive operations are guarded and limited to the disposable build tree under `/opt/perfectworld/build`.
+
+Running `package` adds a new immutable release and changes only the `current` symlink plus `/opt/perfectworld/RELEASE`. It does not start, stop, or restart any daemon and does not write to historical `/home/<daemon>` or `/root` deployment paths.
+
+The source worktree is copied with `git ls-files`; therefore untracked files are intentionally excluded. Stage intended new source files before `prepare`.
+
+## License SDK
+
+The original proprietary `LicenseCli.a` and `liblicense.h` were not present on the server. The pipeline builds `tools/license-fallback` when they are missing so compile and link validation can complete. This fallback is deliberately fail-closed: protected services cannot initialize successfully with it.
+
+Install the legitimate SDK as:
+
+```text
+/opt/perfectworld/vendor/licenseclient/vm/LicenseCli.a
+/opt/perfectworld/vendor/licenseclient/vm/liblicense.h
+```
+
+## Artifacts
+
+Each release contains:
+
+- `bin/gs`, `gfactiond`, `gauthd`, `uniquenamed`, `gamedbd`, `gdeliveryd`, `glinkd`, `gacd`, and `logservice`
+- `lib/libtask.so` and `lib/libskill.so`
+- `manifest.sha256` covering all packaged files
+
+Validate a release from its directory with `sha256sum -c manifest.sha256`, and verify dynamic dependencies with `ldd` before any runtime rollout.
+
+## Rollback
+
+Activation is only a symlink switch. Roll back by atomically pointing `/opt/perfectworld/current` to a previously verified directory under `/opt/perfectworld/releases`. Runtime service changes and data migrations remain separate operator-controlled steps.

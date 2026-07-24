@@ -11,7 +11,7 @@ These instructions apply to the entire `/home/workspace` tree.
 - `cskill/`: skill runtime, generated skill stubs, expressions, and `libskill.so`.
 - `share/` and `shareCskill/`: shared networking, RPC, storage, Lua, and Makefile infrastructure.
 - `header/` and `iolib/`: exported compatibility headers and link-time integration points.
-- `build.sh`: legacy orchestration with destructive symlink setup, hard-coded paths, clean builds, deployment copies, and optional protection copies.
+- `build.sh`: isolated build and release pipeline rooted at `/opt/perfectworld`.
 
 ## Required Workflow
 
@@ -24,9 +24,9 @@ These instructions apply to the entire `/home/workspace` tree.
 
 ## Safety Rules
 
-- Do not run `/home/workspace/build.sh`, `make all`, `make clean`, or install/deploy targets without explicit user approval.
-- Do not run `make` in `cgame/gs` without reviewing its recipe: the `gs` target copies binaries into `/home/gamed` and changes permissions under `/home`.
-- Do not create `/root/cgame`, `/root/cnet`, `/root/share`, or similar compatibility links unless explicitly requested. The source is under `/home/workspace`, while several Makefiles still reference `/root`.
+- Use `./build.sh prepare` before `./build.sh build`; compilation occurs in `/opt/perfectworld/build/source`, never in the Git worktree.
+- Treat `./build.sh package`, `install`, and `deploy` as release activation operations because they update `/opt/perfectworld/current`.
+- Do not bypass `build.sh` with old compatibility links under `/root` or deploy copies under `/home/<daemon>`.
 - Do not overwrite existing executables, `.so`, `.a`, `.o`, database files, or runtime configuration during discovery.
 - Do not start, stop, restart, signal, or attach a debugger to a daemon without explicit approval.
 - Treat `*.conf`, `*.ini`, `*.cfg`, database files, license files, keys, passwords, and connection strings as secrets. Inspect only required keys and never print secret values.
@@ -43,13 +43,15 @@ These instructions apply to the entire `/home/workspace` tree.
 
 ## Build Guidance
 
-- Start with read-only inspection: `make -n`, dependency checks, and the `$perfectworld-build-debug` audit script.
+- Start with read-only inspection, dependency checks, and `$perfectworld-build-debug`.
 - Prefer targeted commands such as `make -C cnet/glinkd <target>` or `make -C cgame/gs/<submodule> <target>` after path prerequisites are prepared.
 - Keep `DEBUG_VERSION=true` and other behavior-changing variables explicit.
 - No automated test suite was discovered. Use compile/link checks plus focused static tracing; runtime smoke tests require approval and a non-production configuration.
+- The proprietary license SDK belongs at `/opt/perfectworld/vendor/licenseclient/vm`; the bundled fallback is compile-only and deliberately prevents protected services from starting.
+- `/home/license.conf` is the only accepted operational path outside `/opt/perfectworld`.
 
 ## Project Skills
 
-- Use `$perfectworld-source-navigation` to locate owners, entry points, dependencies, and configuration surfaces.
-- Use `$perfectworld-build-debug` to audit prerequisites, prepare a safe build, and diagnose compiler/linker/runtime failures.
-- Use `$perfectworld-protocol-services` for RPC, packet, daemon-to-daemon, configuration, and persistence changes.
+- Use `$perfectworld-source-navigation` from `.agents/skills/perfectworld-source-navigation/SKILL.md` to locate owners, entry points, dependencies, and configuration surfaces.
+- Use `$perfectworld-build-debug` from `.agents/skills/perfectworld-build-debug/SKILL.md` to prepare isolated builds and diagnose compiler/linker/runtime failures.
+- Use `$perfectworld-protocol-services` from `.agents/skills/perfectworld-protocol-services/SKILL.md` for RPC, packet, daemon-to-daemon, configuration, and persistence changes.

@@ -1,1 +1,1 @@
-/home/gauthd/script.lua
+dofile("/opt/perfectworld/etc/gauthd/script.lua")

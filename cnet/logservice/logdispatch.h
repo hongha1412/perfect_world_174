@@ -97,23 +97,23 @@ namespace GNET
 			std::string statinfod = conf->find("logservice","fd_statinfod");
 
 			if( err.length() <= 0 )
-				err			=	"/var/log/world2.err";
+				err			=	"/opt/perfectworld/log/world2.err";
 			if( log.length() <= 0 )
-				log			=	"/var/log/world2.log";
+				log			=	"/opt/perfectworld/log/world2.log";
 			if( formatlog.length() <= 0 )
-				formatlog	=	"/var/log/world2.formatlog";
+				formatlog	=	"/opt/perfectworld/log/world2.formatlog";
 			if( trace.length() <= 0 )
-				trace		=	"/var/log/world2.trace";
+				trace		=	"/opt/perfectworld/log/world2.trace";
 			if( chat.length() <= 0 )
-				chat		=	"/var/log/world2.chat";
+				chat		=	"/opt/perfectworld/log/world2.chat";
 			if( cash.length() <= 0 )
-				cash		=	"/var/log/world2.cash";
+				cash		=	"/opt/perfectworld/log/world2.cash";
 			if( statinfom.length() <= 0 )
-				statinfom	=	"/var/log/statinfom";
+				statinfom	=	"/opt/perfectworld/log/statinfom";
 			if( statinfoh.length() <= 0 )
-				statinfoh	=	"/var/log/statinfoh";
+				statinfoh	=	"/opt/perfectworld/log/statinfoh";
 			if( statinfod.length() <= 0 )
-				statinfod	=	"/var/log/statinfod";
+				statinfod	=	"/opt/perfectworld/log/statinfod";
 
 			fd_err = open( err.c_str(), flags, mode );
 			fd_log = open( log.c_str(), flags, mode );

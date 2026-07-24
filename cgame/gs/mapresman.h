@@ -203,7 +203,7 @@ public:
 	~MapResManager();
 	/*
 	 *	@param servername e.g. "is05"
-	 *	@param base_path e.g. "/home/game/game/config/a05/"
+	 *	@param base_path e.g. "/opt/perfectworld/data/a05/"
 	 *	@param region, local region of the grid
 	 */
 	int Init(std::string servername, std::string base_path, const rect & region, world * plane);

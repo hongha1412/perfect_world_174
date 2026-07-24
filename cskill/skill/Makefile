@@ -12,12 +12,12 @@ include ../mk/gcc.defs.mk
 #CC += -m32
 #LD += -m32
 
-HEADERS = callup.h  playerwrapper.h  range.h  skill.h  skillexpr.h  skillfilter.h  skilllevel.h  skillwrapper.h  targetwrapper.h #skilllua.h
+HEADERS = callup.h playerwrapper.h range.h skill.h skillexpr.h skillfilter.h skilllevel.h ../../cgame/gs/skillwrapper.h targetwrapper.h #skilllua.h
 CPPFILES = main.cpp  playerwrapper.cpp  skill.cpp  skillfilter.cpp  skillwrapper.cpp #skilllua.cpp
 STUBOBJS = $(patsubst %.cpp,%.o,$(wildcard ../skills/stubs*.cpp))
 OBJS = skill.o skillwrapper.o playerwrapper.o skillfilter.o #skilllua.o
 OUTEROBJS = ../common/conf.o ../common/thread.o ../common/timer.o ../common/itimer.o ../io/pollio.o 
-INCLUDES += -I../expr -I../header -I../header/include #-I../lua/src -I../lua/LuaBridge
+INCLUDES += -I../expr -I../header -I../header/include -I../../cgame/gs #-I../lua/src -I../lua/LuaBridge
 
 CLEAN	+= ../skills/*.o ../common/*.o ../io/*.o
 DEFINES	+=-D_SKILL_SERVER -mfpmath=387 #-mfpmath=387 -mno-sse #-D_DEBUGINFO -D_DEBUG -g -ggdb -O0
