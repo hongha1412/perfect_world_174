@@ -1,0 +1,55 @@
+# Compiler and linker outputs
+*.o
+*.a
+*.so
+*.so.*
+*.d
+.depend
+
+# Runtime and diagnostic data
+*.log
+*.wdb
+core
+core.*
+
+# Editor and temporary files
+.vscode/
+*.bak
+*.orig
+*~
+
+# Perfect World daemon binaries
+/cgame/gs/gs
+/cnet/gacd/gacd
+/cnet/gacdclient/gacdclient
+/cnet/gamedbd/gamedbd
+/cnet/gauthd/gauthd
+/cnet/gdeliveryd/gdeliveryd
+/cnet/gfaction/gfactiond
+/cnet/glinkd/glinkd
+/cnet/gpanelclient/gpanelclient
+/cnet/logclient/logclient
+/cnet/logservice/logservice
+/cnet/uniquenamed/uniquenamed
+
+# Shared-library test and tool binaries
+/share/common/ctrl
+/share/common/interval
+/share/common/marshal
+/share/common/thread
+/share/io/client
+/share/io/server
+/share/lua/src/lua
+/share/lua/src/luac
+/share/storage/bdbwdb_convert
+/share/storage/tools
+/shareCskill/common/ctrl
+/shareCskill/common/interval
+/shareCskill/common/marshal
+/shareCskill/common/thread
+/shareCskill/io/client
+/shareCskill/io/server
+/shareCskill/lua/src/lua
+/shareCskill/lua/src/luac
+/shareCskill/storage/bdbwdb_convert
+/shareCskill/storage/tools
