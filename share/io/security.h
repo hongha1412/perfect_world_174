@@ -30,7 +30,7 @@ public:
 	typedef unsigned int Type;
 private:
 	Type type;
-	typedef gnet_map<Type, const Security *> Map;
+	typedef std::map<Type, const Security *> Map;
 	static Map& GetMap();
 protected:
 	Security() { }

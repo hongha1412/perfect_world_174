@@ -13,7 +13,11 @@ DEFINES  += -D__USE_SPEC_GAMEDATASEND__ -g -ggdb -O0
 #LD += -m32
 
 INCLUDES += -I./header -I./header/include -I./header/include/common -I../../cgame/gs
-OUTEROBJS = $(CO_DIR)/matcher.o 
+OUTEROBJS = matcher_m.o
+
+matcher_m.o: $(CO_DIR)/matcher.cpp
+	$(CC) -c $(DEFINES) $(INCLUDES) $(CFLAGS) $< -o $@
+
 OBJS = gproviderclient.o state.o gamed.o stubs.o gsp_if.o factionlib.o mailsyslib.o auctionsyslib.o gmattr.o sellpointlib.o webtradesyslib.o sysauctionlib.o kingelectionsyslib.o pshopsyslib.o
 CLEAN += *.a
 
