@@ -10,7 +10,8 @@ CO_DIR = $(TOP_SRCDIR)/common
 LOG_DIR = $(TOP_SRCDIR)/logclient
 PW_ROOT ?= /opt/perfectworld
 BUILD_ROOT ?= $(PW_ROOT)/build
-LIC_DIR ?= $(PW_ROOT)/vendor/licenseclient/vm
+LICENSE_DIR ?= $(PW_ROOT)/vendor/licenseclient/vm
+LIC_DIR ?= $(LICENSE_DIR)
 LUA_DIR = $(TOP_SRCDIR)/lua
 
 INCLUDES = -I. -I$(TOP_SRCDIR) -I$(LUA_DIR)/src -I$(LUA_DIR)/LuaBridge -I$(LUA_DIR)/LuaBridge/detail -I$(IO_DIR) -I$(CO_DIR) -I$(LIC_DIR) -I$(TOP_SRCDIR)/rpc -I$(TOP_SRCDIR)/inl -I$(TOP_SRCDIR)/rpcdata -I/usr/include/libxml2 -I$(BUILD_ROOT)/iolib/inc -I/usr/include/openssl

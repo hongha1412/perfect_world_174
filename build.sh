@@ -13,6 +13,8 @@ SERVER_ROOT="${PW_SERVER_ROOT:-$PW_ROOT/server}"
 SERVER_BACKUP_ROOT="${PW_SERVER_BACKUP_ROOT:-$PW_ROOT/backup/server}"
 DEPLOY_AFTER_BUILD="${PW_DEPLOY_AFTER_BUILD:-1}"
 JOBS="${PW_JOBS:-4}"
+export PW_ROOT BUILD_ROOT LICENSE_DIR
+export LIC_DIR="$LICENSE_DIR"
 
 SERVER_ARTIFACTS=(
     "cgame/gs/gs|gamed/gs"
@@ -84,6 +86,20 @@ sync_source() {
 }
 
 prepare_license_sdk() {
+    local client_source="$BUILD_SOURCE/tools/license-client"
+    local staging="$BUILD_ROOT/license-sdk.next"
+
+    if [[ -f "$client_source/licenseclient.cpp" && -f "$client_source/liblicense.h" ]]; then
+        log "Building in-tree license client SDK"
+        remove_under_pw_root "$staging"
+        mkdir -p "$staging" "$LICENSE_DIR"
+        make -C "$client_source" PW_SOURCE="$BUILD_SOURCE" OUT_DIR="$staging" clean all check
+        cp "$staging/LicenseCli.a" "$LICENSE_DIR/LicenseCli.a"
+        cp "$staging/liblicense.h" "$LICENSE_DIR/liblicense.h"
+        rm -f "$LICENSE_DIR/FAIL_CLOSED"
+        return
+    fi
+
     if [[ -f "$LICENSE_DIR/liblicense.h" && -f "$LICENSE_DIR/LicenseCli.a" ]]; then
         log "Using license SDK from $LICENSE_DIR"
         return
