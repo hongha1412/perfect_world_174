@@ -5,6 +5,8 @@ description: Navigate the Perfect World server source, identify ownership across
 
 # Perfect World Source Navigation
 
+Read `docs/engineering/codebase-knowledge.md` before traversal. Use `$perfectworld-shared-knowledge` to consolidate every verified, durable architecture, style, pattern, invariant, dependency, or hazard discovered during navigation.
+
 1. Start from the process named by the request: `gs` is under `cgame/gs`; backend daemons are under `cnet/<daemon>`; skill runtime is under `cskill`.
 2. Read the nearest `Makefile`, process entry point, and referenced configuration section before following symbols.
 3. Search both declarations and callers with `git grep`; check mirrored code under `share` and `shareCskill` before changing common infrastructure.

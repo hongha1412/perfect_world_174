@@ -5,6 +5,8 @@ description: Build and diagnose this legacy Perfect World C++ server safely with
 
 # Perfect World Build Debug
 
+Read `docs/engineering/codebase-knowledge.md` before diagnosis. Use `$perfectworld-shared-knowledge` to record verified build ordering, object provenance, ABI, deployment, or runtime hazards that future work must reuse.
+
 ## Safe Pipeline
 
 1. Run `./build.sh status` to inspect resolved paths.

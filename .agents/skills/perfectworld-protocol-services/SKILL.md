@@ -5,6 +5,8 @@ description: Modify Perfect World network protocols and backend services safely.
 
 # Perfect World Protocol Services
 
+Read `docs/engineering/codebase-knowledge.md` before tracing or changing services. Use `$perfectworld-shared-knowledge` to preserve newly verified protocol, configuration, persistence, compatibility, and service-interaction patterns.
+
 1. Identify every producer and consumer of the protocol or structure with `git grep`.
 2. Locate the generator source, commonly RPC XML, before editing generated stubs, states, or protocol classes.
 3. Preserve protocol IDs, field order, signedness, widths, marshal order, structure packing, and backward compatibility.

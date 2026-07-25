@@ -13,14 +13,26 @@ These instructions apply to the entire `/home/workspace` tree.
 - `header/` and `iolib/`: exported compatibility headers and link-time integration points.
 - `build.sh`: isolated build and release pipeline rooted at `/opt/perfectworld`.
 
+## Shared Knowledge Contract
+
+- `docs/engineering/codebase-knowledge.md` is the canonical engineering knowledge shared by developers, AI agents, code-review tools, and IDE assistants.
+- Use `$perfectworld-shared-knowledge` before any investigation, traversal, debugging, planning, implementation, review, refactor, or build-system change.
+- Read the relevant knowledge sections before choosing an implementation or editing code.
+- Add every newly verified, durable architecture fact, code style, pattern, invariant, dependency, or hazard to the canonical knowledge in the same change.
+- Consolidate findings into existing sections. Do not create competing knowledge documents or leave reusable knowledge only in chat, tickets, IDE history, or personal notes.
+- Source and reproducible behavior override stale documentation; update the knowledge file when a conflict is verified.
+- Never record secrets, credentials, host-specific values, transient process state, raw debugging logs, or unconfirmed hypotheses.
+
 ## Required Workflow
 
-1. Identify the owning process and module before editing.
-2. Read the nearest `Makefile`, relevant entry point, configuration section names, and protocol definitions.
-3. Trace callers and consumers across `cgame`, `cnet`, and `cskill`; protocol and persistent-data changes are rarely local.
-4. Make the smallest ABI-compatible change and preserve the local legacy style.
-5. Validate the narrowest affected target first. Broaden validation only after the focused target succeeds.
-6. Report commands run, binaries affected, configuration impact, migration needs, and validation gaps.
+1. Read `docs/engineering/codebase-knowledge.md` and identify the governing patterns and invariants.
+2. Identify the owning process and module before editing.
+3. Read the nearest `Makefile`, relevant entry point, configuration section names, and protocol definitions.
+4. Trace callers and consumers across `cgame`, `cnet`, and `cskill`; protocol and persistent-data changes are rarely local.
+5. Make the smallest ABI-compatible change and preserve the local legacy style.
+6. Update canonical knowledge when discovery yields reusable information.
+7. Validate the narrowest affected target first. Broaden validation only after the focused target succeeds.
+8. Report knowledge consulted or updated, commands run, binaries affected, configuration impact, migration needs, and validation gaps.
 
 ## Safety Rules
 
@@ -53,6 +65,7 @@ These instructions apply to the entire `/home/workspace` tree.
 
 ## Project Skills
 
+- Use `$perfectworld-shared-knowledge` from `.agents/skills/perfectworld-shared-knowledge/SKILL.md` before all source discovery and coding work, and to maintain `docs/engineering/codebase-knowledge.md`.
 - Use `$perfectworld-source-navigation` from `.agents/skills/perfectworld-source-navigation/SKILL.md` to locate owners, entry points, dependencies, and configuration surfaces.
 - Use `$perfectworld-build-debug` from `.agents/skills/perfectworld-build-debug/SKILL.md` to prepare isolated builds and diagnose compiler/linker/runtime failures.
 - Use `$perfectworld-protocol-services` from `.agents/skills/perfectworld-protocol-services/SKILL.md` for RPC, packet, daemon-to-daemon, configuration, and persistence changes.
