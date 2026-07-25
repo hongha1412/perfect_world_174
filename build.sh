@@ -9,7 +9,24 @@ BUILD_SOURCE="$BUILD_ROOT/source"
 RELEASES_ROOT="${PW_RELEASES_ROOT:-$PW_ROOT/releases}"
 CURRENT_LINK="${PW_CURRENT_LINK:-$PW_ROOT/current}"
 LICENSE_DIR="${PW_LICENSE_DIR:-$PW_ROOT/vendor/licenseclient/vm}"
+SERVER_ROOT="${PW_SERVER_ROOT:-$PW_ROOT/server}"
+SERVER_BACKUP_ROOT="${PW_SERVER_BACKUP_ROOT:-$PW_ROOT/backup/server}"
+DEPLOY_AFTER_BUILD="${PW_DEPLOY_AFTER_BUILD:-1}"
 JOBS="${PW_JOBS:-4}"
+
+SERVER_ARTIFACTS=(
+    "cgame/gs/gs|gamed/gs"
+    "cgame/gs/libtask.so|gamed/libtask.so"
+    "cskill/libskill.so|gamed/libskill.so"
+    "cnet/gfaction/gfactiond|gfactiond/gfactiond"
+    "cnet/gauthd/gauthd|gauthd/gauthd"
+    "cnet/uniquenamed/uniquenamed|uniquenamed/uniquenamed"
+    "cnet/gamedbd/gamedbd|gamedbd/gamedbd"
+    "cnet/gdeliveryd/gdeliveryd|gdeliveryd/gdeliveryd"
+    "cnet/glinkd/glinkd|glinkd/glinkd"
+    "cnet/gacd/gacd|gacd/gacd"
+    "cnet/logservice/logservice|logservice/logservice"
+)
 
 log() {
     printf '\n==> %s\n' "$*"
@@ -48,7 +65,7 @@ replace_link() {
 
 prepare_layout() {
     log "Preparing $PW_ROOT layout"
-    mkdir -p "$BUILD_ROOT" "$RELEASES_ROOT" "$PW_ROOT/etc" "$PW_ROOT/data" "$PW_ROOT/log" "$PW_ROOT/run" "$PW_ROOT/backup" "$LICENSE_DIR"
+    mkdir -p "$BUILD_ROOT" "$RELEASES_ROOT" "$PW_ROOT/etc" "$PW_ROOT/data" "$PW_ROOT/log" "$PW_ROOT/run" "$PW_ROOT/backup" "$LICENSE_DIR" "$SERVER_ROOT" "$SERVER_BACKUP_ROOT"
 }
 
 sync_source() {
@@ -182,6 +199,104 @@ build_all() {
     build_game
 }
 
+deploy_server() {
+    local mapping
+    local source_relative
+    local runtime_relative
+    local source
+    local staged
+    local destination
+    local backup
+    local staging_root="$PW_ROOT/run/server-deploy.next"
+    local ldd_output
+    local -a existing_files=()
+    local -a new_files=()
+
+    [[ -d "$BUILD_SOURCE" ]] || die "build source does not exist; run prepare and build first"
+    assert_under_pw_root "$SERVER_ROOT"
+    assert_under_pw_root "$SERVER_BACKUP_ROOT"
+    remove_under_pw_root "$staging_root"
+    mkdir -p "$staging_root" "$SERVER_ROOT" "$SERVER_BACKUP_ROOT"
+
+    log "Staging runtime artifacts for $SERVER_ROOT"
+    for mapping in "${SERVER_ARTIFACTS[@]}"; do
+        IFS='|' read -r source_relative runtime_relative <<<"$mapping"
+        source="$BUILD_SOURCE/$source_relative"
+        staged="$staging_root/$runtime_relative"
+        [[ -s "$source" ]] || die "missing build artifact: $source"
+        mkdir -p "$(dirname "$staged")"
+        install -m 0755 "$source" "$staged"
+    done
+
+    log "Validating staged runtime dependencies"
+    for mapping in "${SERVER_ARTIFACTS[@]}"; do
+        IFS='|' read -r source_relative runtime_relative <<<"$mapping"
+        staged="$staging_root/$runtime_relative"
+        ldd_output="$(ldd "$staged" 2>&1 || true)"
+        if grep -q 'not found' <<<"$ldd_output"; then
+            printf '%s\n' "$ldd_output" >&2
+            die "unresolved runtime dependency: $runtime_relative"
+        fi
+    done
+
+    log "Backing up one runtime generation"
+    for mapping in "${SERVER_ARTIFACTS[@]}"; do
+        IFS='|' read -r source_relative runtime_relative <<<"$mapping"
+        destination="$SERVER_ROOT/$runtime_relative"
+        backup="$SERVER_BACKUP_ROOT/$runtime_relative"
+        assert_under_pw_root "$destination"
+        assert_under_pw_root "$backup"
+        mkdir -p "$(dirname "$destination")" "$(dirname "$backup")"
+        if [[ -f "$destination" ]]; then
+            install -m 0755 "$destination" "$backup.next"
+            mv -Tf "$backup.next" "$backup"
+            existing_files+=("$runtime_relative")
+        else
+            new_files+=("$runtime_relative")
+        fi
+    done
+
+    rollback_server_deploy() {
+        local relative
+        local restore_source
+        local restore_destination
+        trap - ERR
+        printf '%s\n' 'ERROR: runtime deploy failed; restoring previous binaries' >&2
+        for relative in "${existing_files[@]}"; do
+            restore_source="$SERVER_BACKUP_ROOT/$relative"
+            restore_destination="$SERVER_ROOT/$relative"
+            install -m 0755 "$restore_source" "$restore_destination.next" || true
+            mv -Tf "$restore_destination.next" "$restore_destination" || true
+        done
+        for relative in "${new_files[@]}"; do
+            rm -f -- "$SERVER_ROOT/$relative"
+        done
+    }
+
+    trap rollback_server_deploy ERR
+    log "Deploying runtime artifacts"
+    for mapping in "${SERVER_ARTIFACTS[@]}"; do
+        IFS='|' read -r source_relative runtime_relative <<<"$mapping"
+        staged="$staging_root/$runtime_relative"
+        destination="$SERVER_ROOT/$runtime_relative"
+        install -m 0755 "$staged" "$destination.next"
+        mv -Tf "$destination.next" "$destination"
+    done
+    trap - ERR
+
+    remove_under_pw_root "$staging_root"
+    log "Runtime deployment complete; previous binaries are under $SERVER_BACKUP_ROOT"
+}
+
+build_and_deploy() {
+    build_all
+    case "$DEPLOY_AFTER_BUILD" in
+        1|true|yes) deploy_server ;;
+        0|false|no) log "Skipping runtime deployment because PW_DEPLOY_AFTER_BUILD=$DEPLOY_AFTER_BUILD" ;;
+        *) die "invalid PW_DEPLOY_AFTER_BUILD value: $DEPLOY_AFTER_BUILD" ;;
+    esac
+}
+
 copy_artifact() {
     local source="$1"
     local destination="$2"
@@ -236,6 +351,9 @@ status() {
     printf 'PW_ROOT=%s\n' "$PW_ROOT"
     printf 'BUILD_SOURCE=%s\n' "$BUILD_SOURCE"
     printf 'LICENSE_DIR=%s\n' "$LICENSE_DIR"
+    printf 'SERVER_ROOT=%s\n' "$SERVER_ROOT"
+    printf 'SERVER_BACKUP_ROOT=%s\n' "$SERVER_BACKUP_ROOT"
+    printf 'DEPLOY_AFTER_BUILD=%s\n' "$DEPLOY_AFTER_BUILD"
     printf 'CURRENT=%s\n' "$(readlink "$CURRENT_LINK" 2>/dev/null || true)"
 }
 
@@ -245,20 +363,24 @@ Usage: ./build.sh <command>
 
 Commands:
   prepare   Create /opt layout and isolated build source
-  build     Build all libraries and daemons
+  build     Build and deploy runtime binaries with one backup generation
+  deploy    Deploy existing build outputs to /opt/perfectworld/server
   package   Create and activate an immutable release
-  all       Prepare, build, and package
+  all       Prepare, build, deploy, and package
   clean     Remove only /opt/perfectworld/build
   status    Print resolved paths
+
+Set PW_DEPLOY_AFTER_BUILD=0 for a compile-only build.
 EOF
 }
 
 command="${1:-all}"
 case "$command" in
     prepare) prepare ;;
-    build) build_all ;;
-    package|install|deploy) package_release ;;
-    all) prepare; build_all; package_release ;;
+    build) build_and_deploy ;;
+    deploy|install) deploy_server ;;
+    package) package_release ;;
+    all) prepare; build_and_deploy; package_release ;;
     clean) clean_build ;;
     status) status ;;
     -h|--help|help) usage ;;

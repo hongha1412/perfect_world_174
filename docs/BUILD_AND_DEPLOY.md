@@ -1,4 +1,4 @@
-# Build and Release Pipeline
+# Build, Runtime Deploy, and Release Pipeline
 
 Implemented on 2026-07-24 for the Git worktree at `/home/workspace`.
 
@@ -9,6 +9,10 @@ All generated, packaged, and runtime product paths are rooted at `/opt/perfectwo
 ```text
 /opt/perfectworld/
   build/source/          disposable isolated source and compiler output
+  server/                mutable runtime tree and service configuration
+    gamed/               gs, libtask.so, libskill.so, maps and game config
+    <daemon>/            daemon binary and its existing runtime config/data
+  backup/server/         one previous generation of deployed binaries
   releases/<id>/bin/     immutable daemon executables
   releases/<id>/lib/     immutable shared libraries
   current -> releases/<id>
@@ -33,14 +37,36 @@ PW_JOBS=4 ./build.sh build
 ```
 
 - `prepare` creates the product layout and replaces only `/opt/perfectworld/build/source` with a copy of Git-indexed files.
-- `build` compiles in the isolated copy and writes no build products into `/home/workspace`.
+- `build` compiles in the isolated copy, validates dynamic dependencies, backs up the current runtime binaries, and atomically replaces the mapped files under `/opt/perfectworld/server`.
+- `PW_DEPLOY_AFTER_BUILD=0 ./build.sh build` performs compile-only validation without changing runtime binaries.
+- `deploy` or `install` deploys already-built outputs without recompiling.
 - `package` creates `/opt/perfectworld/releases/<git>-<utc-timestamp>`, writes `manifest.sha256`, and atomically switches `/opt/perfectworld/current`.
 - `clean` removes only `/opt/perfectworld/build` after verifying that the target is under the configured product root.
-- `all` performs prepare, build, and package in order.
+- `all` performs prepare, build, runtime deploy, and package in order.
 
 ## Data Safety
 
-Running `prepare` or `build` does not overwrite existing runtime configuration, game data, logs, backups, or releases. The destructive operations are guarded and limited to the disposable build tree under `/opt/perfectworld/build`.
+Running `prepare` does not overwrite runtime configuration, game data, logs, backups, or releases. The destructive preparation operations are guarded and limited to the disposable build tree under `/opt/perfectworld/build`.
+
+After a successful compile, `build` updates only these runtime files:
+
+```text
+server/gamed/gs
+server/gamed/libtask.so
+server/gamed/libskill.so
+server/gfactiond/gfactiond
+server/gauthd/gauthd
+server/uniquenamed/uniquenamed
+server/gamedbd/gamedbd
+server/gdeliveryd/gdeliveryd
+server/glinkd/glinkd
+server/gacd/gacd
+server/logservice/logservice
+```
+
+Missing service directories are created automatically. Existing binaries are copied to the same relative path below `/opt/perfectworld/backup/server` before replacement. Each deploy overwrites that backup, so exactly one prior generation is retained. Configuration, maps, databases, scripts, logs, and other runtime files are not modified. If installation fails after backup completes, the deploy trap restores the previous binaries.
+
+The existing runtime launchers use paths in the form `/$ServerDir/<service>`. For the unified runtime tree, set `ServerDir=opt/perfectworld/server`. Launcher migration is separate from binary deployment; the build script never starts or stops services.
 
 Running `package` adds a new immutable release and changes only the `current` symlink plus `/opt/perfectworld/RELEASE`. It does not start, stop, or restart any daemon and does not write to historical `/home/<daemon>` or `/root` deployment paths.
 

@@ -25,7 +25,8 @@ These instructions apply to the entire `/home/workspace` tree.
 ## Safety Rules
 
 - Use `./build.sh prepare` before `./build.sh build`; compilation occurs in `/opt/perfectworld/build/source`, never in the Git worktree.
-- Treat `./build.sh package`, `install`, and `deploy` as release activation operations because they update `/opt/perfectworld/current`.
+- `./build.sh build` deploys successful outputs to `/opt/perfectworld/server` by default and keeps one previous binary generation under `/opt/perfectworld/backup/server`. Use `PW_DEPLOY_AFTER_BUILD=0` for compile-only validation.
+- Treat `./build.sh package` as a release activation operation because it updates `/opt/perfectworld/current`; `install` and `deploy` update the runtime server tree only.
 - Do not bypass `build.sh` with old compatibility links under `/root` or deploy copies under `/home/<daemon>`.
 - Do not overwrite existing executables, `.so`, `.a`, `.o`, database files, or runtime configuration during discovery.
 - Do not start, stop, restart, signal, or attach a debugger to a daemon without explicit approval.
